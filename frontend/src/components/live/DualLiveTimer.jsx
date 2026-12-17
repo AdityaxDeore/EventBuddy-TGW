@@ -24,12 +24,16 @@ const playChime = (frequency = 880, duration = 0.5) => {
 
 const DualLiveTimer = ({ event, activeRound, isOrganizer, socket }) => {
   const [eventRemaining, setEventRemaining] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0, isEnded: false });
-  const [roundRemaining, setRoundRemaining] = useState(EMPTY_ROUND_REMAINING);
+  const roundDeadlineMs = getRoundDeadlineMs(activeRound);
+  // Start from the real time left so the first render does not flash 00:00:00
+  // for a second before the interval below ticks.
+  const [roundRemaining, setRoundRemaining] = useState(() =>
+    roundDeadlineMs === null ? EMPTY_ROUND_REMAINING : getRoundRemaining(roundDeadlineMs, Date.now())
+  );
   const [isPaused, setIsPaused] = useState(false);
   const [roundOverrideSeconds, setRoundOverrideSeconds] = useState(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const alertedMarks = useRef(new Set());
-  const roundDeadlineMs = getRoundDeadlineMs(activeRound);
 
   // Socket.io sync listener
   useEffect(() => {
