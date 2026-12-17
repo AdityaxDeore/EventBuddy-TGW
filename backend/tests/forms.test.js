@@ -60,6 +60,7 @@ describe("Form response pagination and CSV streaming", () => {
 
   const mockForm = {
     _id: "form-1",
+    __v: 3,
     title: "Response export test",
     event: { _id: "event-1", organizer: "u-owner" },
     fields: [
@@ -216,6 +217,7 @@ describe("Form response pagination and CSV streaming", () => {
   test("rejects invalid definitions and injected state before writing", async () => {
     const field = { type: "text", label: "Name" };
     for (const patch of [
+      { version: { $ne: 3 }, title: "Changed" },
       { title: " " }, { isPublished: "false" }, { event: "different" }, { archivedAt: null },
       { fields: [] }, { fields: [field, { ...field, label: " Name " }] },
       { fields: [{ label: "constructor", type: "text" }] },

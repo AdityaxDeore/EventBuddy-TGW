@@ -168,7 +168,10 @@ router.patch("/:formId", protect, authorize("organizer", "admin"), async (req, r
   const { version, ...changes } = result.data;
   if (!Object.keys(changes).length) throw new AppError("No form changes supplied.", 400);
 
-  const filter = { _id: form._id, archivedAt: null, __v: version ?? form.__v };
+  if (version !== undefined && version !== form.__v) {
+    throw new AppError("Form changed. Refresh before editing again.", 409);
+  }
+  const filter = { _id: form._id, archivedAt: null, __v: form.__v };
   if (changes.fields) {
     if (form.fieldsLocked || await FormResponse.exists({ form: form._id })) {
       throw new AppError("Fields are locked after submissions start. Create a new form to change questions.", 409);
