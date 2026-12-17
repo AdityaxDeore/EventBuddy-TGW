@@ -165,7 +165,22 @@ router.patch("/:formId", protect, authorize("organizer", "admin"), async (req, r
     version: z.number().int().nonnegative().optional(),
   }).safeParse(req.body);
   if (!result.success) throw new AppError(result.error.issues[0].message, 400);
-  const { version, ...changes } = result.data;
+  const { version, fields, isPublished } = result.data;
+  // Keep MongoDB update keys under server control even if the schema grows.
+  const changes = {};
+  for (const key of ["title", "description", "formType", "targetAudience"]) {
+    if (result.data[key] !== undefined) changes[key] = String(result.data[key]);
+  }
+  if (isPublished !== undefined) changes.isPublished = Boolean(isPublished);
+  if (fields) {
+    changes.fields = fields.map(field => ({
+      label: String(field.label),
+      type: String(field.type),
+      required: Boolean(field.required),
+      placeholder: String(field.placeholder),
+      options: field.options.map(option => String(option)),
+    }));
+  }
   if (!Object.keys(changes).length) throw new AppError("No form changes supplied.", 400);
 
   if (version !== undefined && version !== form.__v) {

@@ -250,7 +250,9 @@ describe("Form response pagination and CSV streaming", () => {
     assert.equal((await change("PATCH", { fields, version: 2 })).status, 409);
     const res = await change("PATCH", { fields, version: 3, isPublished: true });
     assert.equal(res.status, 200);
-    assert.equal((await res.json()).form.fields[0].label, "Contact");
+    assert.deepEqual((await res.json()).form.fields[0], {
+      label: "Contact", type: "email", required: false, placeholder: "", options: [],
+    });
   });
 
   test("archive closes public access without deleting response history", async (t) => {
