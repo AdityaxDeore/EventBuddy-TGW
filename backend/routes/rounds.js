@@ -7,6 +7,7 @@ const { AppError } = require("../utils/errorHandler");
 const { verifyEventAccess } = require("../socket");
 
 const MAX_AUTO_ORDER_ATTEMPTS = 5;
+const ROUND_STATUSES = Round.schema.path("status").enumValues;
 
 function isOmittedOrder(rawOrder) {
   return (
@@ -238,8 +239,16 @@ router.post(
         return next(new AppError("Not authorized to manage rounds for this event.", 403));
       }
 
-      const { name, description, roundType, order, startDate, endDate, submissionDeadline, maxParticipants, isPublic } = req.body;
+      const { name, description, roundType, order, startDate, endDate, submissionDeadline, maxParticipants, isPublic, status } = req.body;
 
+      if (status !== undefined && !ROUND_STATUSES.includes(status)) {
+        return next(
+          new AppError(
+            `Invalid round status. Allowed values: ${ROUND_STATUSES.join(", ")}.`,
+            400
+          )
+        );
+      }
 
       const dateCheck = parseAndValidateRoundDates({
         startDate,
@@ -279,6 +288,11 @@ router.post(
         maxParticipants,
         isPublic: isPublic !== undefined ? isPublic : true,
       };
+
+      // Omitted status keeps the model default ("upcoming").
+      if (status !== undefined) {
+        roundData.status = status;
+      }
 
       for (let attempt = 0; attempt < MAX_AUTO_ORDER_ATTEMPTS; attempt++) {
         roundData.order = hasExplicitOrder

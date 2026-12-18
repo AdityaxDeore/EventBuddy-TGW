@@ -164,3 +164,18 @@ Workers compare the stored status, dates, event reference and pause flag in
 the write. A losing worker sends no notification. Parent event eligibility
 is read once per snapshot and is not locked across collections. Socket
 notifications are best effort. Reloading fetches persisted state.
+## Managing event forms
+
+Event owners and admins can use the form builder to edit a saved form, close
+or reopen submissions, and archive a retired form. Closing is reversible.
+Archiving is permanent. Both keep the response table and CSV export available.
+
+- `PATCH /api/forms/:formId` accepts a subset of the form definition. Send the
+  last observed `__v` as `version` to detect stale edits. Set `isPublished` to
+  false to close the form. Omit `fields` when editing metadata only.
+- `DELETE /api/forms/:formId` archives the form without deleting any records.
+  Archived forms cannot be republished or edited.
+- Answers use question labels as keys. The first validated submission locks
+  the questions before its response is written. If that write fails, the lock
+  remains. Forms with existing responses also reject question changes. Create
+  a new form to collect answers to different questions.
